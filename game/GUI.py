@@ -1,8 +1,10 @@
+# GUI.py
 import sys
 import socket
 import threading
 import time
 
+# Lobby Server 啟動，負責協調兩位玩家的對戰流程
 def game_server(port):
     print(f"[Game Server] Listening on port {port}", flush=True)
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -16,6 +18,7 @@ def game_server(port):
         player_names = []
         print("[Game Server] Waiting for 2 players", flush=True)
         
+        # 等待兩位玩家連線
         while len(players) < 2:
             conn, addr = server.accept()
             print(f"[Game Server] Connection from {addr}", flush=True)
@@ -31,10 +34,12 @@ def game_server(port):
             conn.sendall(f"WELCOME {player_names[-1]}\n".encode())
             players.append(conn)
         
+        # 遊戲開始
         time.sleep(0.5)
         for p in players: 
             p.sendall(b"START\n")
         
+        # 接收玩家出拳
         moves = [] 
         for idx, p in enumerate(players):
             try:
@@ -44,19 +49,23 @@ def game_server(port):
             except:
                 moves.append("quit")
         
+        # 判定輸贏
         p1_move = moves[0]
         p2_move = moves[1]
         name1 = player_names[0]
         name2 = player_names[1]
         
         res = f"{name1}:{p1_move} vs {name2}:{p2_move}\n"
-        if p1_move == "quit" or p2_move == "quit": res += "Disconnect."
-        elif p1_move == p2_move: res += "DRAW"
+        if p1_move == "quit" or p2_move == "quit": 
+            res += "Disconnect."
+        elif p1_move == p2_move: 
+            res += "DRAW"
         elif (p1_move=="R" and p2_move=="S") or (p1_move=="S" and p2_move=="P") or (p1_move=="P" and p2_move=="R"):
             res += f"{name1} Wins!"
         else:
             res += f"{name2} Wins!"
-            
+        
+        # 發送結果並結束
         for p in players: 
             try:
                 p.sendall((res).encode())
@@ -69,6 +78,7 @@ def game_server(port):
         server.close()
         print("[Game Server] Game Over.", flush=True)
 
+# 提供視窗介面，讓玩家進行連線與出拳
 class RPSClientGUI:
     def __init__(self, server_ip, server_port, username):
         global tk, messagebox
@@ -80,14 +90,17 @@ class RPSClientGUI:
         self.username = username
         self.sock = None
         
+        # 初始化視窗
         self.root = tk.Tk()
         self.root.title(f"RPS Battle - {self.username}")
         self.root.geometry("400x450")
         
+        # 標題與狀態
         tk.Label(self.root, text="= 猜拳對戰 =", font=("Arial", 20, "bold")).pack(pady=15)
         self.lbl_status = tk.Label(self.root, text="正在連線至遊戲伺服器...", font=("Arial", 12), fg="blue")
         self.lbl_status.pack(pady=10)
         
+        # 建立出拳按鈕
         self.btn_frame = tk.Frame(self.root)
         self.btn_frame.pack(pady=20)
         
@@ -103,18 +116,22 @@ class RPSClientGUI:
                                command=lambda: self.send_move("S"))
         self.btn_s.grid(row=0, column=2, padx=5)
         
+        # 初始狀態鎖定按鈕
         self.toggle_buttons(False)
         
         threading.Thread(target=self.network_thread, daemon=True).start()
+        # 當視窗被關閉時的處理
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         self.root.mainloop()
 
+    # 開始或停用所有按鈕
     def toggle_buttons(self, state):
         s = "normal" if state else "disabled"
         self.btn_r.config(state=s)
         self.btn_p.config(state=s)
         self.btn_s.config(state=s)
-
+    
+    # 發送出拳動作給 Server
     def send_move(self, move):
         if self.sock:
             try:
@@ -149,10 +166,12 @@ class RPSClientGUI:
             try: self.root.after(0, lambda: self.lbl_status.config(text="連線中斷", fg="red"))
             except: pass
 
+    # 顯示遊戲結果
     def show_result(self, result):
         messagebox.showinfo("遊戲結果", result)
         self.root.destroy()
 
+    # 關閉視窗時
     def on_close(self):
         if self.sock: 
             try: self.sock.close()

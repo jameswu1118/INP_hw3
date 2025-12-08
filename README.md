@@ -1,5 +1,4 @@
 # Intro2 Network Programming HW3
-
 ## spec
 **55 分**
 - [x] D1: 開發者上架一款新遊戲
@@ -36,8 +35,6 @@ GameStore
 ├── README.md
 ├── config.md
 ├── client.py
-├── player.py
-├── dev.py
 ├── games/
 │   ├── CLI.py
 │   └── GUI.py
@@ -47,39 +44,13 @@ GameStore
 
 ## 執行方式
 1. 修改 config\.py 的 IP 和 Port (預設: IP = linux1, Port = 8888)
-2. 執行指令
+2. 將 `config.py`、`protocol.py`、`lobby.py`上傳至 Linux Host
+3. 執行指令
 ```
-python lobby.py // 執行在系計中 linux host
-python client.py // developer or player
+python lobby.py // 執行在系計中 Linux Host
+python client.py // 執行在 Local Host
 ```
-## 資料庫
-```json!
-{
-    "games": {
-        "gui": {
-            "version": "number",
-            "desc": "description",
-            "filename": "filename",
-            "author": "username",
-            "ratings": [
-                {
-                    "user": "username",
-                    "score": number,
-                    "comment": "comment"
-                }
-            ]
-        }
-    },
-    "users": {
-        "dev": {
-            "username": "password"
-        },
-        "player": {
-            "username": "password"
-        }
-    }
-}
-```
+
 ## 功能操作
 ### 登入系統
 ```
@@ -169,8 +140,34 @@ GameStore
 #### 猜拳 GUI
 - 在遊戲畫面點選 (剪刀/石頭/布)
 
-
-
+## 資料庫
+```json!
+{
+    "games": {
+        "gui": {
+            "version": "number",
+            "desc": "description",
+            "filename": "filename",
+            "author": "username",
+            "ratings": [
+                {
+                    "user": "username",
+                    "score": number,
+                    "comment": "comment"
+                }
+            ]
+        }
+    },
+    "users": {
+        "dev": {
+            "username": "password"
+        },
+        "player": {
+            "username": "password"
+        }
+    }
+}
+```
 ## 封包格式
 ### Protocol
 ```

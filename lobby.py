@@ -1,3 +1,4 @@
+# lobby.py
 import socket
 import threading
 import subprocess
@@ -9,6 +10,7 @@ import sys
 import config
 import time
 
+# 檔案路徑
 STORAGE_DIR = "server_storage"
 DB_FILE = "server_db.json"
 if not os.path.exists(STORAGE_DIR): os.makedirs(STORAGE_DIR)
@@ -18,12 +20,14 @@ games = {}
 users = { "dev": {}, "player": {} }
 rooms = {} 
 
+# 用於處理重複登入
 active_sessions = {}
 session_lock = threading.Lock()
 
 HOST = "0.0.0.0"
 PORT = config.SERVER_PORT 
 
+# 載入資料庫
 def load_db():
     global games, users
     if os.path.exists(DB_FILE):
@@ -38,10 +42,11 @@ def load_db():
         except:
             print("[System] Database load error, starting fresh.")
 
+# 儲存資料庫
 def save_db():
     with open(DB_FILE, 'w') as f:
         json.dump({"games": games, "users": users}, f, indent=4)
-
+# 發現遊戲結束，則刪除房間
 def monitor_game_processes():
     print("[System] Room Monitor Started.")
     while True:
@@ -60,6 +65,8 @@ def monitor_game_processes():
         except Exception as e:
             print(f"[System] Monitor Error: {e}")
 
+
+# 當使用者斷線或登出時呼叫此函式。
 def cleanup_user_from_rooms(username):
     if not username: return
     for rid in list(rooms.keys()):
@@ -71,6 +78,7 @@ def cleanup_user_from_rooms(username):
             try: room["players"].remove(username)
             except: pass
             
+            # 若遊戲正在進行中有人斷線
             if room["status"] == "PLAYING":
                 print(f"[Room] Room {rid} aborted (Disconnect).")
                 if room.get("proc"):
@@ -79,10 +87,11 @@ def cleanup_user_from_rooms(username):
                         room["proc"].wait()
                     except: pass
                 del rooms[rid]
+            # 若房間沒人
             elif len(room["players"]) == 0:
                 print(f"[Room] Room {rid} deleted (Empty).")
                 del rooms[rid]
-
+# 處理單一用戶連線
 def handle_client(conn, addr):
     print(f"Connected by {addr}")
     current_user = None
@@ -95,6 +104,7 @@ def handle_client(conn, addr):
             
             cmd = req.get("command")
             
+            # 註冊與登入
             if cmd == "register":
                 u = req["username"]; p = req["password"]; role = req["role"]
                 if role not in users:
@@ -106,7 +116,9 @@ def handle_client(conn, addr):
                     protocol.send_json(conn, {"status": "success", "msg": "Registered"})
 
             elif cmd == "login":
-                u = req["username"]; p = req["password"]; role = req["role"]
+                u = req["username"]; 
+                p = req["password"]; 
+                role = req["role"]
                 if role in users and users[role].get(u) == p:
                     with session_lock:
                         key = (role, u)
@@ -123,6 +135,7 @@ def handle_client(conn, addr):
                 else:
                     protocol.send_json(conn, {"status": "fail", "msg": "Invalid credentials"})
 
+            # 開發者功能
             elif cmd == "upload_game":
                 if current_role != "dev": 
                     protocol.send_json(conn, {"status": "fail", "msg": "Denied"})
@@ -198,6 +211,7 @@ def handle_client(conn, addr):
                     else: protocol.send_json(conn, {"status": "fail", "msg": "File missing"})
                 else: protocol.send_json(conn, {"status": "fail", "msg": "Not found"})
 
+            # 房間與遊戲管理
             elif cmd == "create_room":
                 if req["game_name"] not in games:
                     protocol.send_json(conn, {"status": "fail", "msg": "Game not found"})
@@ -252,6 +266,7 @@ def handle_client(conn, addr):
 
     except Exception as e:
         print(f"Connection lost with {addr}: {e}")
+    # 處理當 Client 斷線
     finally:
         if current_user:
             cleanup_user_from_rooms(current_user)

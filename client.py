@@ -1,3 +1,4 @@
+# client.py
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 import socket
@@ -7,10 +8,12 @@ import sys
 import subprocess
 import config
 
+# 設定連線資訊
 SERVER_IP = config.SERVER_HOST
 PORT = config.SERVER_PORT
-DOWNLOAD_BASE_DIR = "downloads"
+DOWNLOAD = "downloads"
 
+# 顏色設定
 THEMES = {
     "dark": {
         "bg": "#1e1e1e", "panel": "#252526", "fg": "#d4d4d4", "heading": "#ffffff",
@@ -26,11 +29,13 @@ THEMES = {
     }
 }
 
+# 字體設定
 FONTS = {
     "h1": ("Segoe UI", 20, "bold"), "h2": ("Segoe UI", 14, "bold"),
     "body": ("Segoe UI", 11), "small": ("Segoe UI", 9), "code": ("Consolas", 10)
 }
 
+# 初始化程式
 class GameStoreApp:
     def __init__(self, root):
         self.root = root
@@ -85,7 +90,7 @@ class GameStoreApp:
         txt = "☀ Light" if self.is_dark else "☾ Dark"
         btn = tk.Button(parent, text=txt, command=self.toggle_theme, bg=self.colors["bg"], fg=self.colors["fg"], font=FONTS["small"], bd=0, cursor="hand2", activebackground=self.colors["bg"])
         btn.place(relx=1.0, x=-10, y=10, anchor="ne")
-
+    # 建立 TCP 連線至 Server
     def connect_server(self):
         try:
             self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -93,7 +98,7 @@ class GameStoreApp:
         except Exception as e:
             messagebox.showerror("Connection Error", f"無法連線至伺服器: {e}")
             self.root.destroy()
-
+    # 關閉 Socket 連線
     def on_close(self):
         if self.sock: 
             try: self.sock.close()
@@ -102,7 +107,7 @@ class GameStoreApp:
 
     def clear_frame(self):
         for w in self.root.winfo_children(): w.destroy()
-
+    # 顯示登入與註冊介面
     def show_login_frame(self):
         self.current_view = self.show_login_frame
         self.clear_frame()
@@ -113,11 +118,11 @@ class GameStoreApp:
         
         tk.Label(card, text="Username", font=FONTS["small"], bg=self.colors["panel"], fg=self.colors["fg"]).pack(anchor="w")
         self.e_user = self.create_entry(card); self.e_user.pack(fill="x", pady=(5, 15))
-        self.e_user.insert(0, "p1")
+        self.e_user.insert(0, "")
         
         tk.Label(card, text="Password", font=FONTS["small"], bg=self.colors["panel"], fg=self.colors["fg"]).pack(anchor="w")
         self.e_pwd = self.create_entry(card, show="*"); self.e_pwd.pack(fill="x", pady=(5, 15))
-        self.e_pwd.insert(0, "123")
+        self.e_pwd.insert(0, "")
 
         tk.Label(card, text="Role", font=FONTS["small"], bg=self.colors["panel"], fg=self.colors["fg"]).pack(anchor="w")
         self.v_role = tk.StringVar(value="player")
@@ -128,7 +133,7 @@ class GameStoreApp:
         btn_frame = tk.Frame(card, bg=self.colors["panel"]); btn_frame.pack(fill="x")
         self.create_btn(btn_frame, "Login", self.do_login, width=12).pack(side="left", padx=(0, 10))
         self.create_btn(btn_frame, "Register", self.do_register, bg=self.colors["bg"], width=12).pack(side="left")
-
+    # 處理登入，發送帳密給 Server 驗證
     def do_login(self):
         u = self.e_user.get(); p = self.e_pwd.get(); r = self.v_role.get()
         if not u or not p: return
@@ -137,13 +142,13 @@ class GameStoreApp:
             res = protocol.recv_json(self.sock)
             if res["status"] == "success":
                 self.username = u; self.role = r
-                self.download_dir = os.path.join(DOWNLOAD_BASE_DIR, u)
+                self.download_dir = os.path.join(DOWNLOAD, u)
                 if not os.path.exists(self.download_dir): os.makedirs(self.download_dir)
                 messagebox.showinfo("Success", res["msg"])
                 self.show_main_menu()
             else: messagebox.showerror("Error", res["msg"])
         except Exception as e: messagebox.showerror("Error", str(e))
-
+    # 處理登入，發送帳密給 Server 驗證
     def do_register(self):
         u = self.e_user.get(); p = self.e_pwd.get(); r = self.v_role.get()
         if not u or not p: return
@@ -152,7 +157,7 @@ class GameStoreApp:
             res = protocol.recv_json(self.sock)
             messagebox.showinfo("Register", res["msg"])
         except Exception as e: messagebox.showerror("Error", str(e))
-
+    # 顯示主功能選單
     def show_main_menu(self):
         self.current_view = self.show_main_menu
         self.clear_frame()
@@ -168,9 +173,10 @@ class GameStoreApp:
             b.config(height=3)
             b.grid(row=i//2, column=i%2, padx=10, pady=10)
 
-    def back(self): self.show_main_menu()
+    def back(self): 
+        self.show_main_menu()
 
-    # === Browse ===
+    # 瀏覽遊戲
     def show_browse(self):
         self.current_view = self.show_browse
         self.clear_frame()
@@ -199,6 +205,7 @@ class GameStoreApp:
         bot_f = tk.LabelFrame(paned, text="詳細資訊與留言", bg=self.colors["bg"], fg=self.colors["heading"], font=FONTS["h2"], padx=10, pady=10); paned.add(bot_f)
         txt = tk.Text(bot_f, font=FONTS["code"], bg=self.colors["input_bg"], fg=self.colors["input_fg"], state="disabled", wrap="word", bd=0, padx=10, pady=10); txt.pack(fill="both", expand=True)
 
+        # 顯示詳細資訊與留言
         def on_select(e):
             sel = tv.selection()
             if not sel: return
@@ -220,7 +227,8 @@ class GameStoreApp:
                 
         tv.bind("<<TreeviewSelect>>", on_select)
 
-        def rate_popup(e):
+        # 右鍵點擊評分
+        def rate(e):
             item = tv.selection()
             if not item: return
             gn = tv.item(item, "values")[0]
@@ -236,11 +244,11 @@ class GameStoreApp:
                 protocol.send_json(self.sock, {"command":"rate_game", "game":gn, "score":val, "comment":ce.get()})
                 protocol.recv_json(self.sock); messagebox.showinfo("OK", "Rated!"); top.destroy(); self.show_browse()
             self.create_btn(top, "送出", send).pack(pady=15)
-        tv.bind("<Button-3>", rate_popup)
-        if sys.platform=='darwin': tv.bind("<Button-2>", rate_popup)
+        tv.bind("<Button-3>", rate)
+        if sys.platform=='darwin': tv.bind("<Button-2>", rate)
         lbl_hint = tk.Label(top_f, text="* 右鍵點擊遊戲可進行評分", bg=self.colors["bg"], fg=self.colors["fg"], font=FONTS["small"])
         lbl_hint.pack(side="bottom", anchor="w")
-
+    # 安裝遊戲
     def show_install(self):
         self.current_view = self.show_install
         self.clear_frame()
@@ -253,6 +261,7 @@ class GameStoreApp:
         protocol.send_json(self.sock, {"command":"list_games"}); res = protocol.recv_json(self.sock); gmap = {}
         if res["status"] == "success":
             for n, d in res["games"].items(): txt = f"{n} (最新版本: v{d['version']})"; lb.insert("end", txt); gmap[txt] = n
+        # 執行下載
         def dl():
             sel = lb.curselection()
             if not sel: return
@@ -262,7 +271,7 @@ class GameStoreApp:
             if r["status"] == "success": protocol.recv_file(self.sock, self.download_dir); messagebox.showinfo("OK", f"{gn} 下載成功！\n路徑: {self.download_dir}")
             else: messagebox.showerror("Err", r["msg"])
         self.create_btn(main, "下載選取的遊戲", dl).pack(pady=5)
-
+    # 遊戲大廳
     def show_lobby(self):
         self.current_view = self.show_lobby
         self.clear_frame()
@@ -278,6 +287,7 @@ class GameStoreApp:
         self.tv_room = ttk.Treeview(main, columns=cols, show="headings")
         for c in cols: self.tv_room.heading(c, text=c); self.tv_room.column(c, width=100, anchor="center")
         self.tv_room.pack(fill="both", expand=True)
+        # 重新整理房間列表
         def ref():
             for i in self.tv_room.get_children(): self.tv_room.delete(i)
             protocol.send_json(self.sock, {"command":"list_rooms"})
@@ -286,7 +296,7 @@ class GameStoreApp:
                 for rid, rd in r["rooms"].items(): self.tv_room.insert("", "end", values=(rid, rd['game'], f"{len(rd['players'])}/2", rd['status']))
         self.create_btn(main, "重新整理列表", ref, bg=self.colors["panel"], fg=self.colors["fg"]).pack(pady=10)
         ref()
-
+    # 處理建立或加入房間
     def lobby_action(self, action):
         if action == "create":
             gn = simpledialog.askstring("Create", "輸入遊戲名稱:")
@@ -305,13 +315,13 @@ class GameStoreApp:
             r = protocol.recv_json(self.sock)
             if r["status"] == "success": self.wait_room(rid, gn)
             else: messagebox.showerror("Err", r["msg"])
-
+    # 檢查本地是否已有該遊戲檔案
     def check_installed(self, gn):
         p1 = os.path.join(self.download_dir, f"{gn}.py"); p2 = os.path.join(self.download_dir, "")
         if not os.path.exists(p1) and not os.path.exists(p2):
             messagebox.showwarning("Err", f"尚未安裝 {gn}，請先下載！"); return False
         return True
-
+    # 等待室畫面
     def wait_room(self, rid, gn):
         self.current_view = lambda: self.wait_room(rid, gn)
         self.clear_frame()
@@ -333,7 +343,7 @@ class GameStoreApp:
                 else: self.root.after(1000, poll)
             except: self.root.destroy()
         poll()
-
+    # 啟動遊戲 Client
     def launch_game(self, gn, port):
         script = f"{gn}.py"; 
         if gn == "rps": script = "rps.py"
@@ -344,7 +354,7 @@ class GameStoreApp:
         game_dir = os.path.dirname(path)
         try: subprocess.Popen(cmd, cwd=game_dir)
         except Exception as e: messagebox.showerror("Err", str(e))
-
+    # 上架與下架遊戲
     def show_dev(self):
         if self.role != "dev": messagebox.showwarning("Denied", "此功能僅限開發者使用"); return
         self.current_view = self.show_dev
@@ -357,6 +367,7 @@ class GameStoreApp:
         form = tk.Frame(main, bg=self.colors["panel"], padx=20, pady=20); form.pack(fill="both")
         def add_field(l): tk.Label(form, text=l, font=FONTS["body"], bg=self.colors["panel"], fg=self.colors["fg"]).pack(anchor="w"); e=self.create_entry(form); e.pack(fill="x", pady=(0, 10)); return e
         en = add_field("遊戲名稱:"); ev = add_field("版本:"); ed = add_field("遊戲說明:"); ef = add_field("檔案位址 (eg: game/GUI.py):"); ef.insert(0, "")
+        # 上架遊戲
         def upload():
             if not os.path.exists(ef.get()): messagebox.showerror("Err", "File not found"); return
             protocol.send_json(self.sock, {"command":"upload_game", "metadata":{"name":en.get(),"version":ev.get(),"desc":ed.get()}})
@@ -367,6 +378,7 @@ class GameStoreApp:
         self.create_btn(form, "上架 / 更新遊戲", upload, bg=self.colors["success"]).pack(pady=10)
         tk.Label(form, text="下架遊戲 (輸入名稱)", font=FONTS["body"], bg=self.colors["panel"], fg=self.colors["error"]).pack(anchor="w", pady=(20, 0))
         edel = self.create_entry(form); edel.pack(fill="x")
+        # 下架遊戲
         def delete():
             protocol.send_json(self.sock, {"command":"delete_game", "name":edel.get()})
             r = protocol.recv_json(self.sock); messagebox.showinfo("Res", r["msg"])
